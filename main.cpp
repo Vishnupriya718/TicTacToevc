@@ -1,107 +1,137 @@
 #include <iostream>
+#include <vector>
 using namespace std;
 
-// Struct to represent the game board
-struct Board {
-    char cells[3][3];
+class Player {
+private:
+    string name;
+    char symbol;
+
+public:
+    Player(string n, char s) : name(n), symbol(s) {}
+
+    string getName() const { return name; }
+    char getSymbol() const { return symbol; }
 };
-// Instructions
-void Instructions(){
-    cout<< "This game is tic tac Toe \n";
-    cout<< " enter your column and row in this format\n";
-    cout << "row # space column #\n";
-    cout<< "have fun!\n";
-}
-// Function to initialize the board
-void initializeBoard(Board &board) {
-    for (int i = 0; i < 3; ++i)
-        for (int j = 0; j < 3; ++j)
-            board.cells[i][j] = ' ';
-}
 
-// Function to display the board
-void displayBoard(const Board &board) {
-    cout << "\n";
-    for (int i = 0; i < 3; ++i) {
-        cout << " ";
-        for (int j = 0; j < 3; ++j) {
-            cout << board.cells[i][j];
-            if (j < 2) cout << " | ";
+class Board {
+private:
+    vector<vector<char>> grid;
+
+public:
+    Board() : grid(3, vector<char>(3, ' ')) {}
+
+    void display() const {
+        cout << "-------------\n";
+        for (int i = 0; i < 3; i++) {
+            cout << "| ";
+            for (int j = 0; j < 3; j++) {
+                cout << grid[i][j] << " | ";
+            }
+            cout << "\n-------------\n";
         }
-        cout << "\n";
-        if (i < 2) cout << "---+---+---\n";
     }
-    cout << "\n";
-}
 
-// Function to check if a move is valid
-bool isValidMove(const Board &board, int row, int col) {
-    return row >= 0 && row < 3 && col >= 0 && col < 3 && board.cells[row][col] == ' ';
-}
+    bool makeMove(int row, int col, char symbol) {
+        if (row >= 0 && row < 3 && col >= 0 && col < 3 && grid[row][col] == ' ') {
+            grid[row][col] = symbol;
+            return true;
+        }
+        return false;
+    }
 
-// Function to make a move
-void makeMove(Board *board, int row, int col, char player) {
-    board->cells[row][col] = player;
-}
+    bool checkWin(char symbol) const {
+        for (int i = 0; i < 3; i++) {
+            if (grid[i][0] == symbol && grid[i][1] == symbol && grid[i][2] == symbol)
+                return true;
+            if (grid[0][i] == symbol && grid[1][i] == symbol && grid[2][i] == symbol)
+                return true;
+        }
 
-// Function to check for a win
-bool checkWin(const Board &board, char player) {
-    for (int i = 0; i < 3; ++i)
-        if ((board.cells[i][0] == player && board.cells[i][1] == player && board.cells[i][2] == player) ||
-            (board.cells[0][i] == player && board.cells[1][i] == player && board.cells[2][i] == player))
+        if (grid[0][0] == symbol && grid[1][1] == symbol && grid[2][2] == symbol)
+            return true;
+        if (grid[0][2] == symbol && grid[1][1] == symbol && grid[2][0] == symbol)
             return true;
 
-    if ((board.cells[0][0] == player && board.cells[1][1] == player && board.cells[2][2] == player) ||
-        (board.cells[0][2] == player && board.cells[1][1] == player && board.cells[2][0] == player))
-        return true;
-
-    return false;
-}
-
-// Function to check for a draw
-bool checkDraw(const Board &board) {
-    for (int i = 0; i < 3; ++i)
-        for (int j = 0; j < 3; ++j)
-            if (board.cells[i][j] == ' ')
-                return false;
-    return true;
-}
-
-// Main game loop
-int main() {
-    Instructions();
-    Board gameBoard;
-    initializeBoard(gameBoard);
-
-    char currentPlayer = 'X';
-    int row, col;
-
-    while (true) {
-        displayBoard(gameBoard);
-        cout << "Player " << currentPlayer << ", enter your move (row and column: 0-2): ";
-        cin >> row >> col;
-
-        if (!isValidMove(gameBoard, row, col)) {
-            cout << "Invalid move. Try again.\n";
-            continue;
-        }
-
-        makeMove(&gameBoard, row, col, currentPlayer);
-
-        if (checkWin(gameBoard, currentPlayer)) {
-            displayBoard(gameBoard);
-            cout << "Player " << currentPlayer << " wins!\n";
-            break;
-        }
-
-        if (checkDraw(gameBoard)) {
-            displayBoard(gameBoard);
-            cout << "It's a draw!\n";
-            break;
-        }
-
-        currentPlayer = (currentPlayer == 'X') ? 'O' : 'X';
+        return false;
     }
+
+    bool isFull() const {
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+                if (grid[i][j] == ' ')
+                    return false;
+        return true;
+    }
+};
+
+class TicTacToe {
+private:
+    Player player1;
+    Player player2;
+    Board board;
+
+public:
+    TicTacToe() : player1("Player 1", 'X'), player2("Player 2", 'O') {}
+
+    int play() {
+        Player currentPlayer = player1;
+        int row, col;
+
+        while (true) {
+            board.display();
+            cout << currentPlayer.getName() << " (" << currentPlayer.getSymbol() << "), enter row and column (0-2): ";
+            cin >> row >> col;
+
+            if (!board.makeMove(row, col, currentPlayer.getSymbol())) {
+                cout << "Invalid move. Try again.\n";
+                continue;
+            }
+
+            if (board.checkWin(currentPlayer.getSymbol())) {
+                board.display();
+                cout << currentPlayer.getName() << " wins!\n";
+                return (currentPlayer.getSymbol() == 'X') ? 1 : 2;
+            }
+
+            if (board.isFull()) {
+                board.display();
+                cout << "It's a draw!\n";
+                return 0;
+            }
+
+            currentPlayer = (currentPlayer.getSymbol() == 'X') ? player2 : player1;
+        }
+    }
+};
+
+int main() {
+    int xWins = 0;
+    int oWins = 0;
+    int draws = 0;
+    char again = 'y';
+
+    while (again == 'y' || again == 'Y') {
+        TicTacToe game;
+        int result = game.play();
+
+        if (result == 1) xWins++;
+        else if (result == 2) oWins++;
+        else draws++;
+
+        cout << "\nScoreboard:\n";
+        cout << "X Wins: " << xWins << endl;
+        cout << "O Wins: " << oWins << endl;
+        cout << "Draws:  " << draws << endl;
+
+        cout << "\nPlay again (y/n): ";
+        cin >> again;
+    }
+
+    cout << "\nFinal Totals:\n";
+    cout << "X Wins: " << xWins << endl;
+    cout << "O Wins: " << oWins << endl;
+    cout << "Draws:  " << draws << endl;
 
     return 0;
 }
